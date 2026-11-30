@@ -9,7 +9,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -135,9 +134,7 @@ class AdventCalendarController extends Controller
         return [
             'title' => $day->gift_title,
             'message' => $day->gift_message,
-            'image_url' => $day->gift_image_path !== null
-                ? Storage::disk('public')->url($day->gift_image_path)
-                : null,
+            'image_url' => $day->giftImageUrl(),
             'link_url' => $day->gift_link_url,
             'link_label' => $day->gift_link_label,
         ];

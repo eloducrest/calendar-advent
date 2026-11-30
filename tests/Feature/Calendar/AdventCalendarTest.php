@@ -2,6 +2,7 @@
 
 use App\Models\CalendarDay;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -346,4 +347,56 @@ test('locked days stay closed for players', function () {
         ->get(route('calendar.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('days.0.status', 'locked'));
+});
+
+test('an external gift image url reaches the calendar untouched', function () {
+    $user = User::factory()->create();
+    $day = CalendarDay::factory()->availableOn(Carbon::yesterday())->create([
+        'challenge_data' => [
+            'question' => 'Suis-je ?',
+            'accepted_answers' => ['neige'],
+        ],
+        'gift_image_path' => 'https://images.unsplash.com/photo-1791395026862-1934496f61c1?q=80&w=1287',
+    ]);
+    $user->solvers()->attach($day->getKey(), ['solved_at' => now()]);
+
+    $this->actingAs($user)
+        ->get(route('calendar.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where(
+            'days.0.gift.image_url',
+            'https://images.unsplash.com/photo-1791395026862-1934496f61c1?q=80&w=1287',
+        ));
+});
+
+test('an uploaded gift image is exposed under the public storage path', function () {
+    Storage::fake('public');
+    $admin = User::factory()->admin()->create();
+    $day = CalendarDay::factory()->riddle()->create();
+
+    $this->actingAs($admin)
+        ->patch(route('calendar.days.update', $day), [
+            'challenge_type' => 'riddle',
+            'available_at' => Carbon::yesterday()->toDateString(),
+            'riddle_question' => 'Suis-je ?',
+            'riddle_answers' => "neige\nflocon",
+            'gift_title' => 'Photo surprise',
+            'gift_image' => UploadedFile::fake()->image('cadeau.png'),
+        ])
+        ->assertRedirect(route('calendar.edit'));
+
+    $day->refresh();
+    expect($day->gift_image_path)->toStartWith('gifts/');
+    Storage::disk('public')->assertExists($day->gift_image_path);
+
+    $player = User::factory()->create();
+    $player->solvers()->attach($day->getKey(), ['solved_at' => now()]);
+
+    $this->actingAs($player)
+        ->get(route('calendar.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where(
+            'days.0.gift.image_url',
+            fn (?string $url): bool => $url !== null && str_starts_with($url, '/storage/gifts/'),
+        ));
 });

@@ -27,9 +27,7 @@ class CalendarDayController extends Controller
                 'challenge_type' => $day->challenge_type,
                 'challenge_summary' => $this->challengeSummary($day),
                 'gift_title' => $day->gift_title,
-                'gift_image_url' => $day->gift_image_path !== null
-                    ? Storage::disk('public')->url($day->gift_image_path)
-                    : null,
+                'gift_image_url' => $day->giftImageUrl(),
             ]);
 
         return Inertia::render('calendar/Edit', ['days' => $days]);
@@ -130,9 +128,7 @@ class CalendarDayController extends Controller
             'gift_message' => $day->gift_message ?? '',
             'gift_link_url' => $day->gift_link_url ?? '',
             'gift_link_label' => $day->gift_link_label ?? '',
-            'gift_image_url' => $day->gift_image_path !== null
-                ? Storage::disk('public')->url($day->gift_image_path)
-                : null,
+            'gift_image_url' => $day->giftImageUrl(),
         ];
     }
 }

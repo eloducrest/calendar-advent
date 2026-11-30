@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -63,6 +64,27 @@ class CalendarDay extends Model
     {
         return $this->belongsToMany(User::class, 'calendar_day_user')
             ->withPivot('solved_at');
+    }
+
+    /**
+     * Public URL of the gift image.
+     *
+     * External image URLs are stored verbatim; stored files are exposed with a
+     * root-relative path so the image resolves on whatever host serves the app.
+     */
+    public function giftImageUrl(): ?string
+    {
+        $path = $this->gift_image_path;
+
+        if ($path === null) {
+            return null;
+        }
+
+        if (preg_match('#^(https?:)?//#i', $path) === 1) {
+            return $path;
+        }
+
+        return (string) parse_url(Storage::disk('public')->url($path), PHP_URL_PATH);
     }
 
     public function isAvailableOn(CarbonImmutable $date, ?User $user = null): bool
