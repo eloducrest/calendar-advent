@@ -49,7 +49,7 @@ class AdventCalendarController extends Controller
             return back();
         }
 
-        if (! $day->isAvailableOn(now()->startOfDay())) {
+        if (! $day->isAvailableOn(now()->startOfDay(), $user)) {
             throw ValidationException::withMessages([
                 'challenge' => __('Patience ! Cette case s\'ouvrira le :date.', [
                     'date' => $day->available_at->isoFormat('D MMMM YYYY'),
@@ -73,7 +73,7 @@ class AdventCalendarController extends Controller
      */
     private function presentDay(CalendarDay $day, User $user, CarbonImmutable $today): array
     {
-        $isAvailable = $day->isAvailableOn($today);
+        $isAvailable = $day->isAvailableOn($today, $user);
         $solvedPivot = $day->solvers->first()?->pivot;
         $solved = $solvedPivot !== null;
         $data = $day->challenge_data ?? [];

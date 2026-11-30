@@ -65,10 +65,11 @@ class CalendarDay extends Model
             ->withPivot('solved_at');
     }
 
-    public function isAvailableOn(CarbonImmutable $date): bool
+    public function isAvailableOn(CarbonImmutable $date, ?User $user = null): bool
     {
-        // Testing shortcut: every door opens when the master switch is on.
-        if ((bool) config('calendar.unlock_all')) {
+        // Admins open every door regardless of its date, so they can test
+        // the whole flow before December.
+        if ($user?->isAdmin()) {
             return true;
         }
 

@@ -313,10 +313,8 @@ test('an admin keeps full access to the editing screens', function () {
     $this->actingAs($admin)->get(route('calendar.days.edit', $day))->assertOk();
 });
 
-test('the unlock_all switch opens every door while preparing the calendar', function () {
-    config(['calendar.unlock_all' => true]);
-
-    $user = User::factory()->create();
+test('admins can open locked calendar days regardless of their date', function () {
+    $admin = User::factory()->admin()->create();
     $day = CalendarDay::factory()->locked()->create([
         'challenge_data' => [
             'question' => 'Qui ?',
@@ -324,18 +322,28 @@ test('the unlock_all switch opens every door while preparing the calendar', func
         ],
     ]);
 
-    $this->actingAs($user)
+    $this->actingAs($admin)
         ->get(route('calendar.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('days.0.status', 'available'));
 
     $this->from(route('calendar.index'))
-        ->actingAs($user)
+        ->actingAs($admin)
         ->post(route('calendar.days.solve', $day), ['answer' => 'santa'])
         ->assertRedirect(route('calendar.index'));
 
     $this->assertDatabaseHas('calendar_day_user', [
         'calendar_day_id' => $day->id,
-        'user_id' => $user->id,
+        'user_id' => $admin->id,
     ]);
+});
+
+test('locked days stay closed for players', function () {
+    $player = User::factory()->create();
+    CalendarDay::factory()->locked()->create();
+
+    $this->actingAs($player)
+        ->get(route('calendar.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('days.0.status', 'locked'));
 });
